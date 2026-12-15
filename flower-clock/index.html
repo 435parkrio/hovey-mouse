@@ -149,7 +149,7 @@ const flowers=Array.from({length:24},(_,i)=>{
 const sprite=new Image();
 const durations=[280,110,110,140,140,320],cycle=durations.reduce((a,b)=>a+b,0);
 const reduceMotion=matchMedia("(prefers-reduced-motion: reduce)").matches;
-let target=null,targetUntil=0,playing=false,score=0,endAt=0,tickTimer=null,bloomTimer=null,nextLetterIndex=0,active=null,positionBag=[];
+let target=null,targetUntil=0,playing=false,score=0,endAt=0,tickTimer=null,bloomTimer=null,nextLetterIndex=0,active=null,letterFlowers=[];
 let finishTimer=null,finishIndex=0;
 let soundEnabled=true,audioCtx=null,currentSpeech=null;
 const spokenClips=Object.fromEntries(Object.entries(letterAudioData).map(([char,url])=>{
@@ -188,9 +188,11 @@ function playClick(){
     oscillator.start(start+delay);oscillator.stop(start+delay+.19);
   }
 }
-function shufflePositions(){
-  positionBag=Array.from({length:flowers.length},(_,i)=>i).filter(i=>!flowers[i].collected);
-  for(let i=positionBag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[positionBag[i],positionBag[j]]=[positionBag[j],positionBag[i]];}
+function assignLettersToFlowers(){
+  const positions=Array.from({length:flowers.length},(_,i)=>i);
+  for(let i=positions.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[positions[i],positions[j]]=[positions[j],positions[i]];}
+  letterFlowers=positions.map(i=>flowers[i]);
+  letterFlowers.forEach((f,i)=>f.char=letters[i]);
 }
 function nowInSeoul(){
   const date=new Date(),hour=(date.getUTCHours()+9)%24;
@@ -226,10 +228,13 @@ function closeFlower(f){
 function bloom(){
   if(!playing)return;
   closeFlower(active);
-  if(!positionBag.length)shufflePositions();
-  if(!positionBag.length){stopGame(true);return;}
-  active=flowers[positionBag.pop()];
-  active.char=letters[nextLetterIndex];nextLetterIndex=(nextLetterIndex+1)%letters.length;
+  active=null;
+  for(let i=0;i<letters.length;i++){
+    const candidate=letterFlowers[nextLetterIndex];
+    nextLetterIndex=(nextLetterIndex+1)%letters.length;
+    if(!candidate.collected){active=candidate;break;}
+  }
+  if(!active){stopGame(true);return;}
   active.el.querySelector(".syllable").textContent=active.char;
   active.open=true;active.el.classList.add("open");
   active.el.setAttribute("aria-label",`${String(flowers.indexOf(active)).padStart(2,"0")}시 피어난 꽃, ${active.char}`);
@@ -245,9 +250,10 @@ function clearFinishCycle(){
 function finishStep(){
   if(playing||finishMessage.hidden)return;
   const i=finishIndex;
-  flowers.forEach((f,j)=>f.el.classList.toggle("speaking",j===i));
+  const flower=letterFlowers[i];
+  flowers.forEach(f=>f.el.classList.toggle("speaking",f===flower));
   quoteLetters.forEach((el,j)=>el.classList.toggle("speaking",j===i));
-  const flowerRect=flowers[i].el.getBoundingClientRect();
+  const flowerRect=flower.el.getBoundingClientRect();
   target={x:flowerRect.left+flowerRect.width/2,y:flowerRect.top+flowerRect.height/2};
   targetUntil=Infinity;
   speakLetter(letters[i],true);
@@ -262,7 +268,6 @@ function stopGame(completed=false){
   if("speechSynthesis" in window)speechSynthesis.cancel();
   if(!completed)timeEl.textContent="0";
   flowers.forEach((f,i)=>{
-    f.char=letters[i];
     f.open=false;f.collected=true;
     f.el.classList.remove("open");f.el.classList.add("collected");
     f.el.querySelector(".syllable").textContent=f.char;
@@ -285,7 +290,7 @@ function startGame(){
   if(currentSpeech){currentSpeech.pause();currentSpeech.currentTime=0;}
   if("speechSynthesis" in window)speechSynthesis.cancel();
   initAudio();
-  score=0;scoreEl.textContent="0";timeEl.textContent="60";target=null;active=null;nextLetterIndex=0;shufflePositions();
+  score=0;scoreEl.textContent="0";timeEl.textContent="60";target=null;active=null;nextLetterIndex=0;assignLettersToFlowers();
   playing=true;endAt=performance.now()+60000;overlay.hidden=true;restartButton.hidden=false;
   tickTimer=setInterval(updateTime,100);bloom();
 }
