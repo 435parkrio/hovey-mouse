@@ -42,14 +42,15 @@
     .flower.open .petals,.flower.collected .petals{transform:scale(1);opacity:1}
     .bud{transform-origin:50px 47px;transition:transform .22s,opacity .18s}
     .flower.open .bud,.flower.collected .bud{transform:scale(.3);opacity:0}
-    .flower.open{z-index:4;transform:translate(-50%,-50%) scale(1.5)}
-    .flower.collected{transform:translate(-50%,-50%) scale(1.12)}
+    .flower.open{z-index:4;transform:translate(-50%,-50%) scale(1.92)}
+    .flower.collected{transform:translate(-50%,-50%) scale(.78)}
     .flower.open svg{animation:bob .8s ease-in-out infinite alternate}
     .flower.open::after{content:"";position:absolute;inset:5px 0 16px;border:1px solid #ffffffaa;border-radius:50%;animation:halo 1.4s ease-in-out infinite;pointer-events:none}
     .flower:not(.open){cursor:default}
     .flower.open:active{filter:brightness(1.12)}
     .syllable{position:absolute;left:50%;top:43%;z-index:2;transform:translate(-50%,-50%) scale(.5);opacity:0;color:#603b51;font-size:20px;font-weight:900;line-height:1;text-shadow:0 1px 1px #fff;transition:transform .25s,opacity .2s;pointer-events:none}
     .flower.open .syllable,.flower.collected .syllable{transform:translate(-50%,-50%) scale(1);opacity:1}
+    .flower.collected .syllable{font-size:18px}
     .hour{position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);padding:0 3px;border-radius:5px;background:#ffffffd9;color:#332b33;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.25;pointer-events:none}
     .flower.current .hour{background:#a64d73;color:white}
     .plus{position:absolute;z-index:5;pointer-events:none;transform:translate(-50%,-50%);color:#167f64;font-weight:900;font-size:27px;text-shadow:0 2px 0 white;animation:rise .8s ease-out forwards}
@@ -70,7 +71,7 @@
     @keyframes bob{to{translate:0 -3px}}
     @keyframes halo{50%{opacity:.25;transform:scale(1.17)}}
     @keyframes rise{to{opacity:0;transform:translate(-50%,-125%)}}
-    @media(max-width:600px){body{padding:8px}main{border-radius:20px}header{padding:14px;align-items:flex-start}.brand{gap:4px}.subtitle{width:100%;font-size:12px}.stats{gap:5px}.stat{min-width:59px;padding:5px 5px;border-radius:11px}.stat span{font-size:9px;letter-spacing:0}.stat strong{font-size:19px}.stat.clock{min-width:79px}.stat.clock strong{font-size:15px}#stage{height:min(71svh,590px);min-height:480px}.large-blossom{width:70%}.apartment-backdrop{width:83%;height:56%;opacity:.24}.bird-wrap{width:clamp(155px,42vw,200px)}.flower{width:43px;height:53px}.flower.open{transform:translate(-50%,-50%) scale(1.48)}.syllable{font-size:15px}.hour{font-size:9px;bottom:-4px}.tick{height:5px}.tick.major{height:11px}footer{padding:13px 15px;font-size:12px}}
+    @media(max-width:600px){body{padding:8px}main{border-radius:20px}header{padding:14px;align-items:flex-start}.brand{gap:4px}.subtitle{width:100%;font-size:12px}.stats{gap:5px}.stat{min-width:59px;padding:5px 5px;border-radius:11px}.stat span{font-size:9px;letter-spacing:0}.stat strong{font-size:19px}.stat.clock{min-width:79px}.stat.clock strong{font-size:15px}#stage{height:min(71svh,590px);min-height:480px}.large-blossom{width:70%}.apartment-backdrop{width:83%;height:56%;opacity:.24}.bird-wrap{width:clamp(155px,42vw,200px)}.flower{width:43px;height:53px}.flower.open{transform:translate(-50%,-50%) scale(1.9)}.syllable{font-size:15px}.hour{font-size:9px;bottom:-4px}.tick{height:5px}.tick.major{height:11px}footer{padding:13px 15px;font-size:12px}}
     @media(prefers-reduced-motion:reduce){.flower.open svg,.flower.open::after,.plus{animation:none}.petals,.bud,.syllable{transition:none}}
   </style>
 </head>
@@ -120,7 +121,7 @@ for(let i=0;i<96;i++){
 const flowers=Array.from({length:24},(_,i)=>{
   const angle=i*2*Math.PI/24;
   const el=document.createElement("button");el.type="button";el.className="flower";
-  el.style.left=(50+42*Math.sin(angle))+"%";el.style.top=(50-40*Math.cos(angle))+"%";
+  el.style.left=(50+36.5*Math.sin(angle))+"%";el.style.top=(50-37*Math.cos(angle))+"%";
   el.setAttribute("aria-label",`${String(i).padStart(2,"0")}시 꽃봉우리`);
   el.setAttribute("aria-disabled","true");
   el.innerHTML=flowerSvg(...colors[i%colors.length])+`<span class="syllable"></span><span class="hour">${String(i).padStart(2,"0")}</span>`;
