@@ -54,6 +54,8 @@
     .hour{position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);padding:0 3px;border-radius:5px;background:#ffffffd9;color:#332b33;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.25;pointer-events:none}
     .flower.current .hour{background:#a64d73;color:white}
     .plus{position:absolute;z-index:5;pointer-events:none;transform:translate(-50%,-50%);color:#167f64;font-weight:900;font-size:27px;text-shadow:0 2px 0 white;animation:rise .8s ease-out forwards}
+    .finish-message{position:absolute;z-index:6;top:4px;left:50%;transform:translateX(-50%);max-width:calc(100% - 20px);padding:8px 16px;border:1px solid #e7b7ca;border-radius:999px;background:#fffaf5f2;color:#9d3f6d;box-shadow:0 4px 16px #75485c22;font-size:clamp(16px,3.5vw,22px);font-weight:900;text-align:center;white-space:nowrap;pointer-events:none}
+    .finish-message[hidden]{display:none}
     .overlay{position:absolute;z-index:8;inset:0;display:grid;place-items:center;padding:20px;background:#f7f9efbb;backdrop-filter:blur(4px)}
     .overlay[hidden]{display:none}
     .dialog{max-width:375px;padding:27px 30px 30px;text-align:center;border:1px solid #d5e5cd;border-radius:25px;background:#fffdf5;box-shadow:0 12px 35px #30543a22}
@@ -94,6 +96,7 @@
     </svg>
     <div class="clock-ring" aria-hidden="true"></div>
     <div class="bird-wrap"><canvas id="bird" width="384" height="416" role="img" aria-label="부리로 시각을 가리키는 벌새"></canvas></div>
+    <div class="finish-message" id="finish-message" role="status" hidden>꽃시계가 활짝 피었어요!</div>
     <div class="overlay" id="overlay"><div class="dialog"><p class="eyebrow">HOVEY FLOWER CLOCK</p><h2 id="overlay-title">꽃시계가 말을 해요</h2><p id="overlay-text">24개의 꽃 중 무작위 위치에서 한 송이씩 피어납니다. 꽃의 글자를 듣고 터치해 보세요.</p><a class="primary" id="start" href="https://435parkrio.github.io/hovey-mouse/flower-clock/" target="_blank" rel="noopener">게임 시작</a></div></div>
   </div>
   <footer><p>꽃이 전하는 말 <span class="quote">“관리소장님은 공정하고 투명하며 정직하게 일해야 합니다”</span></p><div class="footer-actions"><button id="sound" type="button" aria-pressed="false">소리 켜짐</button><button id="restart" type="button" hidden>다시 시작</button></div></footer>
@@ -103,7 +106,7 @@
 const stage=document.getElementById("stage");
 const bird=document.getElementById("bird"),ctx=bird.getContext("2d");
 const scoreEl=document.getElementById("score"),timeEl=document.getElementById("time"),clockEl=document.getElementById("clock");
-const overlay=document.getElementById("overlay"),overlayTitle=document.getElementById("overlay-title"),overlayText=document.getElementById("overlay-text");
+const overlay=document.getElementById("overlay"),finishMessage=document.getElementById("finish-message");
 const startButton=document.getElementById("start"),restartButton=document.getElementById("restart"),soundButton=document.getElementById("sound");
 const sentence="관리소장님은 공정하고 투명하며 정직하게 일해야 합니다";
 const letters=[...sentence].filter(char=>/[가-힣]/.test(char));
@@ -121,7 +124,7 @@ for(let i=0;i<96;i++){
 const flowers=Array.from({length:24},(_,i)=>{
   const angle=i*2*Math.PI/24;
   const el=document.createElement("button");el.type="button";el.className="flower";
-  el.style.left=(50+36.5*Math.sin(angle))+"%";el.style.top=(50-37*Math.cos(angle))+"%";
+  el.style.left=(50+36.5*Math.sin(angle))+"%";el.style.top=(50-35*Math.cos(angle))+"%";
   el.setAttribute("aria-label",`${String(i).padStart(2,"0")}시 꽃봉우리`);
   el.setAttribute("aria-disabled","true");
   el.innerHTML=flowerSvg(...colors[i%colors.length])+`<span class="syllable"></span><span class="hour">${String(i).padStart(2,"0")}</span>`;
@@ -224,9 +227,15 @@ function stopGame(completed=false){
   if(currentSpeech){currentSpeech.pause();currentSpeech.currentTime=0;}
   if("speechSynthesis" in window)speechSynthesis.cancel();
   if(!completed)timeEl.textContent="0";
-  overlayTitle.textContent=completed?"꽃시계가 활짝 피었어요!":"꽃시계 한 바퀴!";
-  overlayText.textContent=`꽃 ${score}송이를 찾았어요. 다시 시계 방향으로 돌아볼까요?`;
-  startButton.textContent="다시 도전";overlay.hidden=false;restartButton.hidden=true;
+  flowers.forEach((f,i)=>{
+    if(!f.collected)f.char=letters[i%letters.length];
+    f.open=false;f.collected=true;
+    f.el.classList.remove("open");f.el.classList.add("collected");
+    f.el.querySelector(".syllable").textContent=f.char;
+    f.el.setAttribute("aria-label",`${String(i).padStart(2,"0")}시 피어 있는 꽃, ${f.char}`);
+    f.el.setAttribute("aria-disabled","true");
+  });
+  finishMessage.hidden=false;overlay.hidden=true;restartButton.hidden=false;
 }
 function updateTime(){
   const remaining=Math.max(0,Math.ceil((endAt-performance.now())/1000));
@@ -235,6 +244,7 @@ function updateTime(){
 }
 function startGame(){
   clearInterval(tickTimer);clearTimeout(bloomTimer);
+  finishMessage.hidden=true;
   flowers.forEach(f=>{f.collected=false;f.el.classList.remove("collected");closeFlower(f);});
   if(currentSpeech){currentSpeech.pause();currentSpeech.currentTime=0;}
   if("speechSynthesis" in window)speechSynthesis.cancel();
